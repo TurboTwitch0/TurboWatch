@@ -43,6 +43,8 @@ Do not enable anonymous sign-in as a substitute for user accounts. This app uses
 
 ## 3. Connect the same project to Vercel
 
+For the existing TurboWatch site, open its existing Vercel project. The matching Supabase Project URL is `https://tbsbuhnoteksddvmkpum.supabase.co`.
+
 From that Supabase project's **Connect** dialog or **Project Settings → API / API Keys**, copy its **Project URL** and **publishable key**. A legacy public `anon` key also works.
 
 In your Vercel project's **Settings → Environment Variables**, set:
@@ -50,9 +52,9 @@ In your Vercel project's **Settings → Environment Variables**, set:
 | Variable | Value |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Your project URL, such as `https://your-project.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The publishable key (`sb_publishable_…`) or legacy public `anon` key from that same project |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key (`sb_publishable_…`) from that same project |
 
-Set these for **Production**, and for Preview/Development if you use those environments. The key's variable name remains `NEXT_PUBLIC_SUPABASE_ANON_KEY` even when you use a newer publishable key. Never use a `service_role` key, `sb_secret_…` key, database password, or connection string in either public variable.
+Set these for **Production**. Configure Preview or Development with the appropriate project if you use real accounts there. An existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` still works when the publishable-key setting is blank. Never put a `service_role` key, `sb_secret_…` key, database password, or connection string in a public variable.
 
 Then **redeploy your Vercel app yourself**. Next.js puts these values into the browser build, so changing Vercel variables without a new deployment does not update the running app. For local development, put the same variables in `.env.local` and restart `npm run dev`.
 

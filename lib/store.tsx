@@ -31,7 +31,7 @@ import { createRefreshQueue, reconcileRows, sameStrings, type RefreshQueue } fro
 const STORAGE_KEY = 'turbowatch:demo:v1';
 const RECOVERY_KEY = 'turbowatch:password-recovery:v1';
 const EPOCH = '1970-01-01T00:00:00.000Z';
-const BACKEND_SETUP_MESSAGE = 'Real accounts are not configured yet. The site owner must set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel, then redeploy. No demo account is signed in.';
+const BACKEND_SETUP_MESSAGE = 'Sign-in is unavailable until the site owner finishes setting up accounts.';
 
 function initialDemoState(): SocialState {
   return createDemoState({ user: demoUser, creators: seedCreators, posts: seedPosts, comments: seedComments, messages: seedMessages, boards: seedBoards });
