@@ -155,6 +155,8 @@ You can also deploy with Vercel CLI from this directory using your own authentic
 
 ## Validation
 
+The December 1 inbox repair keeps keyboard focus in the active phone panel: opening a conversation focuses its recipient context, and Back returns to that recipient or the people search for an unsent new conversation. Per-recipient drafts and desktop list focus are preserved. The regression checks use local sample data only.
+
 The November 21, 2026 security maintenance raises the Next.js minimum to `^16.4.6` and locks version `16.4.6`, replacing `16.4.3`. Both production-only and full `npm audit` report zero vulnerabilities. The isolated production build, TypeScript, nine demo-state tests, two search tests, 40 schema checks, and 20 production browser scenarios passed. The patch stays within Next.js 16 and preserves the existing Node.js 24, React, application configuration, authentication, and database setup; no hosted service was used for verification.
 
 ```sh
