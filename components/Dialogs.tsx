@@ -419,7 +419,19 @@ export function AuthDialog({ onClose, initialTab = 'signin' }: CloseProps & { in
   </Dialog>;
 
   if (!backendConfigured) return <Dialog className="auth-dialog" title="Account setup required" onClose={onClose}>
-    <div className="auth-demo"><AuthBrand /><div className="dialog-illustration"><Mail size={36} strokeWidth={1.5} /></div><p>Real sign-in needs this site's Supabase connection. The site owner must finish the database setup and add the project URL and public key in Vercel, then redeploy.</p><p>Your account will use your own email, password, and profile.</p><a className="primary-button" href="https://github.com/TurboTwitch0/TurboWatch/blob/main/supabase/SETUP.md" target="_blank" rel="noopener noreferrer">Supabase setup instructions <ArrowUpRight size={18} /></a></div>
+    <div className="auth-demo">
+      <AuthBrand />
+      <div className="dialog-illustration" aria-hidden="true"><Mail size={36} strokeWidth={1.5} /></div>
+      <p>Sign-in is unavailable while the site owner finishes account setup.</p>
+      <button type="button" className="primary-button" data-autofocus onClick={onClose}>
+        <ArrowLeft size={18} aria-hidden="true" />Back to browsing
+      </button>
+      <p>
+        <a className="text-button" href="https://github.com/TurboTwitch0/TurboWatch/blob/main/supabase/SETUP.md#3-connect-the-same-project-to-vercel" target="_blank" rel="noopener noreferrer">
+          Supabase setup instructions <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </p>
+    </div>
   </Dialog>;
 
   if (!authReady) return <Dialog className="auth-dialog" title="Checking your account…" onClose={onClose}><div className="loading-state" role="status"><LoaderCircle className="spin" size={22} />Restoring your secure session…</div></Dialog>;

@@ -44,7 +44,7 @@ Demo uploads allow files up to 2 MB, subject to the browser's storage quota. Lar
 Use the complete [new Supabase setup guide](supabase/SETUP.md) for fresh projects or to upgrade an existing project without deleting real users or posts. The SQL includes a per-account profile trigger, repairs missing profiles for existing auth users, preserves profile edits, and prevents username collisions.
 
 1. Create a Supabase project and execute the complete [supabase/schema.sql](supabase/schema.sql) in its SQL editor. The migration is rerunnable and includes ownership rules, private-message policies, authentication profile creation, atomic collection saves, and the public media bucket.
-2. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` using the project's URL and **public anon/publishable key** from its API settings. Never use a service-role key in a `NEXT_PUBLIC_` variable.
+2. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the project's URL and **publishable key** from its API settings. Existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` settings still work as a fallback.
 3. In Supabase Authentication URL Configuration, set the Site URL to your deployed HTTPS origin. For local testing, add the local origin as an allowed redirect URL. Enable email/password authentication. If email confirmation is enabled, users must confirm their email before signing in.
 4. Restart development or rebuild production. Next.js embeds these public variables at build time. The normal app always uses real account access; the connection must be configured for it to work. New projects start with an empty shared feed. Create your own account and publish the first post. Each account gets its own profile ID and unique username; display names can match without sharing an account.
 
@@ -143,7 +143,7 @@ The repository's database access policies still control who can read or write ea
 Click [Deploy to Vercel](https://vercel.com/new/git/external?repository-url=https%3A%2F%2Fgithub.com%2FTurboTwitch0%2FTurboWatch) to import this GitHub repository into your Vercel account. If Vercel asks for GitHub access, allow access to `TurboTwitch0/TurboWatch`.
 
 1. Import `TurboTwitch0/TurboWatch` from branch `main`. Keep the Root Directory at the repository root (`./`), choose **Next.js**, and use **Node.js 24.x**. Do not set the Root Directory to `TurboWatch`; that folder name belongs to the cloud workspace, not the repository.
-2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the deployment environment before building, using the URL and public anon/publishable key from the same Supabase project. Missing variables show account setup instructions and do not enable demo sign-in.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the deployment environment before building, using the URL and publishable key from the same Supabase project. Existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` settings still work as a fallback. Vercel Production builds warn in the build log if this configuration is incomplete.
 3. Click **Deploy**. `vercel.json` supplies the install command (`npm ci`) and build command (`npm run build`). Leave the Output Directory at the Next.js default; do not set it to `public` or `out`.
 4. Open the HTTPS URL Vercel provides without `?demo=1`. Create and confirm your real account, publish a post, then open a private browser window to check that the post is public. Use the two-account checks in [supabase/SETUP.md](supabase/SETUP.md) to verify interactions.
 
@@ -174,7 +174,7 @@ The opt-in tests in `tests/live-sync.spec.ts` use isolated browser contexts, the
 
 ```sh
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4400 \
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_turbowatch_local_fixture \
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_turbowatch_local_fixture \
 npm run dev -- --port 3002
 ```
 

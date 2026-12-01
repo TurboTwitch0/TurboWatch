@@ -3,7 +3,7 @@ import { fixturePassword, fixturePostId, fixtureUsers, startSupabaseFixture } fr
 
 // Opt in only against a separately started Next instance configured with:
 // NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4400
-// NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_turbowatch_local_fixture
+// NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_turbowatch_local_fixture
 // This is SDK/app integration coverage, not hosted Supabase or RLS validation.
 const liveBaseUrl = process.env.LIVE_TEST_BASE_URL;
 test.skip(!liveBaseUrl, 'Set LIVE_TEST_BASE_URL to the app using the controlled local Supabase API.');
