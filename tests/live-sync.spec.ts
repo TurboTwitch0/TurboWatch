@@ -173,7 +173,8 @@ test('real authentication rejects bad passwords and never substitutes a demo pro
   await dialog.getByRole('textbox', { name: 'Email address', exact: true }).fill(fixtureUsers.alice.email);
   await dialog.getByLabel('Password', { exact: true }).fill('wrong-password-123');
   await dialog.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await expect(dialog.getByRole('alert')).toContainText('Invalid login credentials');
+  await expect(dialog.getByRole('alert')).toContainText('The email or password didn’t match');
+  await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.account-button strong')).toHaveText('Join the community');
   expect(await page.evaluate(() => localStorage.getItem('turbowatch:demo:v1'))).toBeNull();
   await dialog.getByLabel('Password', { exact: true }).fill(fixturePassword);
@@ -290,7 +291,7 @@ test('confirmation-required signup stays signed out until the email is confirmed
     await signInDialog.getByRole('textbox', { name: 'Email address', exact: true }).fill(email);
     await signInDialog.getByLabel('Password', { exact: true }).fill(fixturePassword);
     await signInDialog.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    await expect(signInDialog.getByRole('alert')).toContainText('Email not confirmed');
+    await expect(signInDialog.getByRole('alert')).toContainText('Confirm your email before signing in.');
     fixture.confirmAccount(email);
     await signInDialog.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     await expect(signInDialog).toBeHidden();
@@ -298,4 +299,24 @@ test('confirmation-required signup stays signed out until the email is confirmed
   } finally {
     fixture.setSignupConfirmationRequired(false);
   }
+});
+
+test('an authenticated session stays signed in when the community feed cannot load', async ({ page }) => {
+  await page.goto(liveBaseUrl!);
+  await expect(page.getByRole('button', { name: 'Open A shared coastline', exact: true })).toBeVisible();
+  await page.route('**/rest/v1/posts?**', route => route.fulfill({
+    status: 403,
+    headers: { 'access-control-allow-origin': '*' },
+    json: { code: '42501', message: 'The community feed is temporarily unavailable.' },
+  }));
+
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Good to have you back.', exact: true });
+  await dialog.getByRole('textbox', { name: 'Email address', exact: true }).fill(fixtureUsers.alice.email);
+  await dialog.getByLabel('Password', { exact: true }).fill(fixturePassword);
+  await dialog.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toBeVisible();
+  await expect(page.locator('main').getByRole('alert')).toContainText('The community feed is temporarily unavailable.');
 });

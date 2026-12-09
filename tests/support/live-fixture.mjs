@@ -92,7 +92,11 @@ export async function startSupabaseFixture({ port = 4400, appOrigin = 'http://12
     response.setHeader('Access-Control-Allow-Origin', '*');
     response.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
     response.setHeader('Access-Control-Allow-Headers', 'authorization,apikey,content-type,prefer,x-client-info,x-supabase-api-version,accept-profile,content-profile,x-retry-count');
-    response.setHeader('Access-Control-Expose-Headers', 'content-range');
+    response.setHeader('Access-Control-Expose-Headers', 'content-range,x-supabase-api-version');
+    if (url.pathname.startsWith('/auth/v1/')) {
+      // The SDK reads string error codes only from a versioned response.
+      response.setHeader('X-Supabase-Api-Version', '2024-01-01');
+    }
     response.setHeader('Content-Type', 'application/json');
     response.setHeader('Cache-Control', 'no-store');
     const reply = (status, data) => { response.statusCode = status; response.end(status === 204 ? undefined : JSON.stringify(data)); };

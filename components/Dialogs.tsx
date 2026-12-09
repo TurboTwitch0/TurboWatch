@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { isAuthApiError } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowUpRight, Check, Copy, Eye, EyeOff, Film, FolderHeart, ImagePlus, KeyRound, Link, LoaderCircle, Mail, Send, ShieldCheck, Sparkles, UploadCloud, X } from 'lucide-react';
 import type { Post } from '@/lib/model';
 import { useSocial } from '@/lib/store';
@@ -200,6 +201,23 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 
+function accountErrorMessage(error: unknown, operation: 'signin' | 'signup' | 'reset' | 'resend'): string {
+  if (isAuthApiError(error)) {
+    switch (error.code) {
+      case 'invalid_credentials':
+        return 'The email or password didn’t match. Check both fields or reset your password.';
+      case 'email_not_confirmed':
+        return 'Confirm your email before signing in. You can resend the confirmation below.';
+      case 'email_address_not_authorized':
+        return 'TurboWatch can’t send account emails to this address yet. Contact the site owner for help.';
+      case 'over_email_send_rate_limit':
+        if (operation === 'reset') return 'Please wait before requesting another password reset email.';
+        return 'Please wait before requesting another confirmation email.';
+    }
+  }
+  return errorMessage(error);
+}
+
 function validMediaUrl(value: string): boolean {
   if (!value.trim()) return false;
   try {
@@ -356,6 +374,7 @@ function PasswordField({ label, value, onChange, busy, autoComplete = 'current-p
 }
 
 export function AuthDialog({ onClose, initialTab = 'signin' }: CloseProps & { initialTab?: 'signin' | 'signup' | 'reset' }) {
+  const active = useDialogLifetime();
   const { mode, backendConfigured, authReady, setDemoMode, signIn, signUp, resendConfirmation, requestPasswordReset } = useSocial();
   const [tab, setTab] = useState<'signin' | 'signup' | 'reset'>(initialTab);
   const [name, setName] = useState('');
@@ -371,24 +390,31 @@ export function AuthDialog({ onClose, initialTab = 'signin' }: CloseProps & { in
     setTab(next); setError(''); setSuccess(''); setResendStatus(''); setPassword(''); setResetSent(false);
   };
   const submit = async (event: FormEvent) => {
-    event.preventDefault(); setError(''); setSuccess(''); setResendStatus('');
+    event.preventDefault();
+    if (busy) return;
+    setError(''); setSuccess(''); setResendStatus('');
     if (tab === 'signup' && !name.trim()) { setError('Enter your name so people can recognize you.'); return; }
     setBusy(true);
     try {
       if (tab === 'reset') {
         await requestPasswordReset(email.trim());
-        setResetSent(true);
+        if (active.current) setResetSent(true);
       } else if (tab === 'signup') {
         const result = await signUp(email.trim(), password, name.trim());
+        if (!active.current) return;
         if (result.needsEmailConfirmation) {
           setPassword('');
           setSuccess(`Check ${email.trim()} for your confirmation link. Open it to verify your email, then sign in with your own account.`);
         } else onClose();
-      } else { await signIn(email.trim(), password); onClose(); }
-    } catch (caught) { setError(errorMessage(caught)); }
-    finally { setBusy(false); }
+      } else {
+        await signIn(email.trim(), password);
+        if (active.current) onClose();
+      }
+    } catch (caught) { if (active.current) setError(accountErrorMessage(caught, tab)); }
+    finally { if (active.current) setBusy(false); }
   };
   const resend = async () => {
+    if (busy) return;
     setError(''); setResendStatus('');
     const address = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
@@ -399,9 +425,9 @@ export function AuthDialog({ onClose, initialTab = 'signin' }: CloseProps & { in
     setBusy(true);
     try {
       await resendConfirmation(address);
-      setResendStatus(`If your account needs confirmation, a new link will arrive at ${address}. Check your inbox and spam folder.`);
-    } catch (caught) { setError(errorMessage(caught)); }
-    finally { setBusy(false); }
+      if (active.current) setResendStatus(`If your account needs confirmation, a new link will arrive at ${address}. Check your inbox and spam folder.`);
+    } catch (caught) { if (active.current) setError(accountErrorMessage(caught, 'resend')); }
+    finally { if (active.current) setBusy(false); }
   };
 
   const leavePreview = () => {

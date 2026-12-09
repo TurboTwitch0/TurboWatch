@@ -85,6 +85,34 @@ test('phone touch browsing has explicit controls, avoids accidental opening, and
   } finally { await context.close(); }
 });
 
+test('keyboard browsing keeps focus on the visible cover and opens that story on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?demo=1');
+  const stage = page.getByRole('region', { name: 'Content showcase', exact: true });
+  const focusedCover = () => stage.getByRole('button', { name: /^Open focused story:/ });
+  await focusedCover().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(stage).toHaveAttribute('data-active-id', seedPosts[1].id);
+  await expect(focusedCover()).toBeFocused();
+  await expect(focusedCover()).toHaveAccessibleName(`Open focused story: ${seedPosts[1].title}`);
+
+  await page.keyboard.press('End');
+  await expect(stage).toHaveAttribute('data-active-id', seedPosts.at(-1)!.id);
+  await expect(focusedCover()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(stage).toHaveAttribute('data-active-id', seedPosts[0].id);
+  await expect(focusedCover()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+
+  const detail = page.getByRole('dialog', { name: seedPosts[1].title, exact: true });
+  await expect(detail).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toBeHidden();
+  await expect(focusedCover()).toBeFocused();
+  await expect(stage).toHaveAttribute('data-active-id', seedPosts[1].id);
+});
+
 test('an incoming post preserves the focused discovery by identity rather than array position', async ({ page, context }) => {
   await page.goto('/?demo=1');
   const stage = page.getByRole('region', { name: 'Content showcase', exact: true });

@@ -15,6 +15,8 @@ export default function ContentShowcase<T extends ShowcaseItem>({ items, onOpen,
   title?: string;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(() => items[0]?.id || null);
+  const activeCover = useRef<HTMLButtonElement>(null);
+  const focusSelectedCover = useRef(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClickUntil = useRef(0);
   const instructionsId = useId();
@@ -24,6 +26,12 @@ export default function ContentShowcase<T extends ShowcaseItem>({ items, onOpen,
   useEffect(() => {
     if (!items.some(item => item.id === selectedId)) setSelectedId(items[0]?.id || null);
   }, [items, selectedId]);
+
+  useEffect(() => {
+    if (!focusSelectedCover.current) return;
+    focusSelectedCover.current = false;
+    activeCover.current?.focus({ preventScroll: true });
+  }, [selected?.id]);
 
   function step(direction: number) {
     if (items.length < 2) return;
@@ -35,10 +43,18 @@ export default function ContentShowcase<T extends ShowcaseItem>({ items, onOpen,
 
   function keyboard(event: KeyboardEvent<HTMLElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || items.length < 2) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); event.stopPropagation(); step(-1); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); event.stopPropagation(); step(1); }
-    if (event.key === 'Home') { event.preventDefault(); event.stopPropagation(); setSelectedId(items[0].id); }
-    if (event.key === 'End') { event.preventDefault(); event.stopPropagation(); setSelectedId(items[items.length - 1].id); }
+    let nextIndex: number;
+    if (event.key === 'ArrowLeft') nextIndex = (selectedIndex - 1 + items.length) % items.length;
+    else if (event.key === 'ArrowRight') nextIndex = (selectedIndex + 1) % items.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = items.length - 1;
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (items[nextIndex].id === selected.id) return;
+    // Covers remain mounted offstage, so keyboard focus must follow selection.
+    focusSelectedCover.current = event.target instanceof HTMLElement && Boolean(event.target.closest('.showcase-card'));
+    setSelectedId(items[nextIndex].id);
   }
 
   if (!selected) return null;
@@ -67,7 +83,7 @@ export default function ContentShowcase<T extends ShowcaseItem>({ items, onOpen,
       <span className="showcase-light" aria-hidden="true" /><span className="showcase-ring showcase-ring--one" aria-hidden="true" /><span className="showcase-ring showcase-ring--two" aria-hidden="true" /><span className="showcase-floor" aria-hidden="true" />
       {visible.map(({ item, position }) => {
         const cover = item.thumbnail || (item.mediaType === 'image' ? item.mediaUrl : '/media/media-unavailable.svg');
-        return <button key={item.id} className={`showcase-card is-${position}`} aria-current={position === 'active' ? 'true' : undefined} tabIndex={position === 'active' ? 0 : -1} aria-hidden={position === 'active' ? undefined : true}
+        return <button key={item.id} ref={position === 'active' ? activeCover : undefined} className={`showcase-card is-${position}`} aria-current={position === 'active' ? 'true' : undefined} tabIndex={position === 'active' ? 0 : -1} aria-hidden={position === 'active' ? undefined : true}
           aria-label={position === 'active' ? `Open focused story: ${item.title}` : `Focus discovery: ${item.title}`}
           onClick={() => { if (Date.now() < suppressClickUntil.current) return; if (position === 'active') onOpen(item); else setSelectedId(item.id); }}>
           <img className="showcase-cover" src={cover} alt="" loading="eager" draggable={false} onError={event => { if (!event.currentTarget.src.endsWith('/media/media-unavailable.svg')) event.currentTarget.src = '/media/media-unavailable.svg'; }} />
