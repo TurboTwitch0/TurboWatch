@@ -18,4 +18,24 @@ test('search keeps accent-insensitive matching, whitespace, and empty-query beha
   assert.equal(matchesPost(post, creator, '  #travel  @maya  '), true);
   assert.equal(matchesPost(post, undefined, ''), true);
   assert.equal(matchesPost(post, undefined, ', ,'), true);
+  assert.equal(matchesPost(post, undefined, '@, #'), true);
+});
+
+test('handle searches match usernames rather than names, biographies, or post text', () => {
+  const anotherCreator = { ...creator, username: 'rivera', bio: 'Inspired by @maya' };
+  assert.equal(matchesCreator(anotherCreator, '@maya'), false);
+  assert.equal(matchesPost({ ...post, description: 'A morning walk with Maya' }, anotherCreator, '@maya'), false);
+  assert.equal(matchesPost({ ...post, title: 'Maya at the coast' }, undefined, '@maya'), false);
+  assert.equal(matchesCreator({ ...creator, username: 'máya' }, '@MAYA'), true);
+  assert.equal(matchesPost(post, creator, '@may morning'), true);
+});
+
+test('hashtag searches require post tags while ordinary words still find descriptive text', () => {
+  assert.equal(matchesPost(post, creator, '#coast'), false);
+  assert.equal(matchesPost({ ...post, tags: [] }, creator, '#travel'), false);
+  assert.equal(matchesCreator(creator, '#nature'), false);
+  assert.equal(matchesPost(post, creator, 'coast morning'), true);
+  assert.equal(matchesCreator(creator, 'nature'), true);
+  assert.equal(matchesPost({ ...post, tags: ['Naturé'] }, creator, '#NAT @maya morning'), true);
+  assert.equal(matchesPost(post, creator, '#nature @missing morning'), false);
 });

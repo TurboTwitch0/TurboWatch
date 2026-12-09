@@ -8,6 +8,8 @@ This setup creates no demo accounts, sample posts, or shared Alex Carter login. 
 
 The coordinating session matched the existing app at `https://turbo-watch-turbo-twitch.vercel.app` to project reference `tbsbuhnoteksddvmkpum` and verified its app tables, access policies, signup trigger, media bucket, Email provider, and redirect paths. Public confirmation/reset delivery is still blocked by the default sender’s project-team restriction because custom SMTP is disabled. Vercel protection prevents a full deployed browser test, and hosted environment values/direct REST exposure remain unverified. [Current status](../docs/hosted-status.md) distinguishes these limits from local application tests. Preserve this backend and its protections.
 
+If **Account setup required** appears on that existing site, start with [the Vercel connection settings](#3-connect-the-same-project-to-vercel). If the form opens but confirmation or reset emails are rejected, check [email delivery](#2-enable-real-email-signup-and-confirmation) in the same Supabase project.
+
 ## Check the existing project first
 
 If you already have a Supabase project, compare its Project URL with the URL configured for your existing Vercel app. A generic project name or a similar table name does not establish that it belongs to this app. Do not point the site at another project or install the schema until that match is verified. [verify.sql](verify.sql) contains read-only metadata checks for the expected tables, columns, signup trigger, row-level policies, Realtime publication, and media bucket; it does not return user content or change access.
@@ -43,6 +45,8 @@ Do not enable anonymous sign-in as a substitute for user accounts. This app uses
 
 ## 3. Connect the same project to Vercel
 
+For the existing TurboWatch site, open its existing Vercel project. The matching Supabase Project URL is `https://tbsbuhnoteksddvmkpum.supabase.co`.
+
 From that Supabase project's **Connect** dialog or **Project Settings → API / API Keys**, copy its **Project URL** and **publishable key**. A legacy public `anon` key also works.
 
 In your Vercel project's **Settings → Environment Variables**, set:
@@ -50,9 +54,9 @@ In your Vercel project's **Settings → Environment Variables**, set:
 | Variable | Value |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Your project URL, such as `https://your-project.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The publishable key (`sb_publishable_…`) or legacy public `anon` key from that same project |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key (`sb_publishable_…`) from that same project |
 
-Set these for **Production**, and for Preview/Development if you use those environments. The key's variable name remains `NEXT_PUBLIC_SUPABASE_ANON_KEY` even when you use a newer publishable key. Never use a `service_role` key, `sb_secret_…` key, database password, or connection string in either public variable.
+Set these for **Production**. Configure Preview or Development with the appropriate project if you use real accounts there. An existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` still works when the publishable-key setting is blank. Never put a `service_role` key, `sb_secret_…` key, database password, or connection string in a public variable.
 
 Then **redeploy your Vercel app yourself**. Next.js puts these values into the browser build, so changing Vercel variables without a new deployment does not update the running app. For local development, put the same variables in `.env.local` and restart `npm run dev`.
 

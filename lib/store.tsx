@@ -31,7 +31,7 @@ import { createRefreshQueue, reconcileRows, sameStrings, type RefreshQueue } fro
 const STORAGE_KEY = 'turbowatch:demo:v1';
 const RECOVERY_KEY = 'turbowatch:password-recovery:v1';
 const EPOCH = '1970-01-01T00:00:00.000Z';
-const BACKEND_SETUP_MESSAGE = 'Real accounts are not configured yet. The site owner must set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel, then redeploy. No demo account is signed in.';
+const BACKEND_SETUP_MESSAGE = 'Sign-in is unavailable until the site owner finishes setting up accounts.';
 
 function initialDemoState(): SocialState {
   return createDemoState({ user: demoUser, creators: seedCreators, posts: seedPosts, comments: seedComments, messages: seedMessages, boards: seedBoards });
@@ -597,7 +597,10 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const run = async <T,>(action: () => Promise<T> | T, changesIdentity = false): Promise<T> => {
+  const run = async <T,>(
+    action: () => Promise<T> | T,
+    { changesIdentity = false, reportError = true } = {},
+  ): Promise<T> => {
     // Hydrate before action closures read profiles/posts or construct updates.
     // commitDemo repeats this check as a final protection for direct callers.
     try { ensureDemoHydrated(); }
@@ -611,8 +614,10 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     const originalUserId = stateRef.current.user?.id ?? null;
     const current = () => generation === modeGeneration.current && originalMode === modeRef.current
       && (changesIdentity || originalUserId === (stateRef.current.user?.id ?? null));
-    setError(null);
-    syncErrorRef.current = false;
+    if (reportError) {
+      setError(null);
+      syncErrorRef.current = false;
+    }
     try {
       const result = await action();
       if (!current()) throw new DOMException('This action belongs to a previous session.', 'AbortError');
@@ -622,8 +627,8 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         throw new DOMException('This action belongs to a previous session.', 'AbortError');
       }
       const message = cause instanceof Error ? cause.message : 'That change could not be saved. Please try again.';
-      setError(message);
-      throw new Error(message);
+      if (reportError) setError(message);
+      throw cause instanceof Error ? cause : new Error(message);
     }
   };
 
@@ -879,13 +884,14 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     const generation = modeGeneration.current;
     const { data, error: failure } = await db.auth.signInWithPassword({ email: email.trim(), password });
     if (modeRef.current !== 'live' || generation !== modeGeneration.current) throw new DOMException('This sign-in belongs to a previous session.', 'AbortError');
-    if (failure) throw new Error(failure.message);
+    if (failure) throw failure;
     if (!data.session || !data.user) throw new Error('Sign-in did not return a valid account session. Please try again.');
     setLiveIdentity(data.user.id);
-    await refreshAfterMutation(data.user.id);
+    try { await refreshAfterMutation(data.user.id); }
+    catch { /* The synchronization queue reports feed errors independently of sign-in. */ }
     if (modeRef.current !== 'live' || generation !== modeGeneration.current) return;
     setNotice('Welcome back.');
-  }, true);
+  }, { changesIdentity: true, reportError: false });
 
   const signUp = (email: string, password: string, name: string) => run(async () => {
     const db = requireAuthBackend();
@@ -897,18 +903,19 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       options: { data: { name: clean }, emailRedirectTo: new URL('/', window.location.origin).href },
     });
     if (modeRef.current !== 'live' || generation !== modeGeneration.current) throw new DOMException('This signup belongs to a previous session.', 'AbortError');
-    if (failure) throw new Error(failure.message);
+    if (failure) throw failure;
     if (!data.user) throw new Error('Account creation did not complete. Please try again.');
     if (data.session && data.user) {
       setLiveIdentity(data.user.id);
-      await refreshAfterMutation(data.user.id);
+      try { await refreshAfterMutation(data.user.id); }
+      catch { /* The synchronization queue reports feed errors independently of sign-up. */ }
       if (modeRef.current !== 'live' || generation !== modeGeneration.current) throw new DOMException('This signup belongs to a previous session.', 'AbortError');
       setNotice('Your account is ready. Make yourself at home.');
       return { needsEmailConfirmation: false };
     }
     setNotice('Check your email to confirm your account, then sign in.');
     return { needsEmailConfirmation: true };
-  }, true);
+  }, { changesIdentity: true, reportError: false });
 
   const resendConfirmation = (email: string) => run(async () => {
     const db = requireAuthBackend();
@@ -919,8 +926,8 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       options: { emailRedirectTo: new URL('/', window.location.origin).href },
     });
     if (modeRef.current !== 'live' || generation !== modeGeneration.current) throw new DOMException('This confirmation belongs to a previous session.', 'AbortError');
-    if (failure) throw new Error(failure.message);
-  });
+    if (failure) throw failure;
+  }, { reportError: false });
 
   const requestPasswordReset = (email: string) => run(async () => {
     const db = requireAuthBackend();
@@ -931,8 +938,8 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       redirectTo: new URL('/?auth=recovery', window.location.origin).href,
     });
     if (modeRef.current !== 'live' || generation !== modeGeneration.current) throw new DOMException('This request belongs to a previous session.', 'AbortError');
-    if (failure) throw new Error(failure.message);
-  }, true);
+    if (failure) throw failure;
+  }, { reportError: false });
 
   const updatePassword = (password: string) => run(async () => {
     const db = requireAuthBackend();
@@ -956,7 +963,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     });
     cancelRecovery();
     setNotice('Your password is updated. You’re signed in with your account.');
-  }, true);
+  }, { changesIdentity: true, reportError: false });
 
   const signOut = () => run(async () => {
     if (mode === 'demo') {
@@ -972,7 +979,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     // Signing out succeeds independently of a missing or unavailable community
     // schema. Private state is cleared immediately by setLiveIdentity.
     try { await refreshAfterMutation(null); } catch { /* Background synchronization reports community errors separately. */ }
-  }, true);
+  }, { changesIdentity: true, reportError: false });
 
   const conversations = useMemo(() => {
     if (!state.user) return [];

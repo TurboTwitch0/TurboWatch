@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { LoaderCircle, RotateCcw, VideoOff } from 'lucide-react';
 
 interface VideoPlayerProps {
@@ -38,8 +38,15 @@ export default function VideoPlayer({ src, poster, title, autoPlay = false, loop
     // on ordinary renders would discard the viewer's position and playback.
     const video = videoRef.current;
     resumeAfterSuspend.current = false;
-    setFailure('');
-    setPhase(video && video.readyState >= 2 ? 'ready' : 'loading');
+    const error = video?.error;
+    setFailure(error ? explainMediaError(error) : '');
+    if (error) {
+      setPhase('error');
+    } else {
+      const canStart = video && (video.readyState >= video.HAVE_CURRENT_DATA
+        || (video.paused && video.readyState >= video.HAVE_METADATA));
+      setPhase(canStart ? 'ready' : 'loading');
+    }
   }, [src]);
 
   useEffect(() => {
@@ -57,13 +64,15 @@ export default function VideoPlayer({ src, poster, title, autoPlay = false, loop
     }
   }, [suspended]);
 
-  function retry() {
+  function retry(event: MouseEvent<HTMLButtonElement>) {
     const video = videoRef.current;
     if (!video) return;
+    const returnFocus = document.activeElement === event.currentTarget;
     setFailure('');
     setPhase('loading');
     // Only an explicit retry restarts the existing native player.
     video.load();
+    if (returnFocus) video.focus({ preventScroll: true });
   }
 
   return <div className={`video-player video-player--${variant}`} data-state={phase}>
@@ -79,11 +88,19 @@ export default function VideoPlayer({ src, poster, title, autoPlay = false, loop
       preload="metadata"
       aria-label={title}
       onLoadStart={() => { setFailure(''); setPhase('loading'); }}
+      onLoadedMetadata={event => {
+        // A paused video with metadata is ready for the visitor to press play.
+        // Browsers that preload less may wait for that gesture to fetch frames.
+        if (event.currentTarget.paused) setPhase(previous => previous === 'loading' ? 'ready' : previous);
+      }}
       onLoadedData={() => setPhase('ready')}
       onCanPlay={() => setPhase('ready')}
       onPlaying={() => setPhase('ready')}
       onPlay={event => { if (suspended) event.currentTarget.pause(); }}
-      onWaiting={() => setPhase('buffering')}
+      onPause={() => setPhase(previous => previous === 'buffering' ? 'ready' : previous)}
+      onWaiting={event => {
+        if (!event.currentTarget.paused) setPhase(previous => previous === 'error' ? previous : 'buffering');
+      }}
       onError={event => { setFailure(explainMediaError(event.currentTarget.error)); setPhase('error'); }}
     />
     {(phase === 'loading' || phase === 'buffering') && <div className="video-player-status" role="status" aria-live="polite"><LoaderCircle size={17} aria-hidden="true" /><span>{phase === 'buffering' ? 'Buffering video…' : 'Loading video…'}</span></div>}

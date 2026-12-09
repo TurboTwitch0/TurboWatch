@@ -106,7 +106,7 @@ test('a valid recovery session survives reload, updates only its account, and re
   await login.getByRole('textbox', { name: 'Email address', exact: true }).fill(fixtureUsers.alice.email);
   await login.getByLabel('Password', { exact: true }).fill(fixturePassword);
   await login.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await expect(login.getByRole('alert')).toContainText('Invalid login credentials');
+  await expect(login.getByRole('alert')).toContainText('The email or password didn’t match');
   await login.getByLabel('Password', { exact: true }).fill(password);
   await login.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await expect(login).toBeHidden();

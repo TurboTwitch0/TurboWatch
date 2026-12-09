@@ -18,7 +18,12 @@ test('the default app requires real account setup and ignores an old browser dem
   await expect(setup).toBeVisible();
   await expect(setup.getByRole('link', { name: 'Supabase setup instructions', exact: true })).toHaveAttribute('href', /supabase\/SETUP\.md/);
   await expect(setup.getByRole('textbox')).toHaveCount(0);
+  await expect(setup).toContainText('Sign-in is unavailable while the site owner finishes account setup.');
+  await setup.getByRole('button', { name: 'Back to browsing', exact: true }).click();
+  await expect(setup).toBeHidden();
   await expect(page.locator('.account-button strong')).toHaveText('Join the community');
+  await expect(page.locator('.post-card')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.has('demo')).toBe(false);
 });
 
 test('leaving the sample preview opens real account setup without refreshing or keeping Alex signed in', async ({ page }) => {

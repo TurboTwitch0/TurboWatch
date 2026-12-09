@@ -143,12 +143,15 @@ test('a failed video offers a real retry and keeps the same recovered media and 
   await page.goto('/?demo=1&post=coast-escape');
   const detail = page.getByRole('dialog', { name: 'Take the scenic route.', exact: true });
   const video = detail.locator('.detail-media video');
-  await expect(detail.getByRole('button', { name: 'Retry video', exact: true })).toBeVisible();
+  const retry = detail.getByRole('button', { name: 'Retry video', exact: true });
+  await expect(retry).toBeVisible();
   await video.evaluate(element => { (element as HTMLVideoElement).dataset.recoveredIdentity = 'same-native-player'; });
   await page.unroute(pattern);
-  await detail.getByRole('button', { name: 'Retry video', exact: true }).click();
+  await retry.focus();
+  await page.keyboard.press('Enter');
   await ready(video);
-  await expect(detail.getByRole('button', { name: 'Retry video', exact: true })).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await expect(video).toBeFocused();
   await expect(video).toHaveAttribute('data-recovered-identity', 'same-native-player');
   await video.evaluate(element => { const media = element as HTMLVideoElement; media.pause(); media.currentTime = 1.1; });
   const comment = detail.getByRole('textbox', { name: 'Write a comment', exact: true });
@@ -160,6 +163,27 @@ test('a failed video offers a real retry and keeps the same recovered media and 
   await expect(comment).toHaveValue('Still here after recovering the video.');
   await expect(video).toHaveAttribute('data-recovered-identity', 'same-native-player');
   expect(await video.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeCloseTo(1.1, 1);
+  expect(await video.evaluate(element => (element as HTMLVideoElement).paused)).toBe(true);
+});
+
+test('pausing a short clears buffering feedback even if no more frames arrive', async ({ page }) => {
+  await page.goto('/?demo=1&view=shorts');
+  const player = page.locator('.short-player .video-player');
+  const video = player.locator('video');
+  await ready(video);
+  await video.evaluate(async element => {
+    const media = element as HTMLVideoElement;
+    media.muted = true;
+    await media.play();
+    media.dispatchEvent(new Event('waiting'));
+  });
+  await expect(player.getByRole('status')).toHaveText('Buffering video…');
+  await video.evaluate(element => {
+    const media = element as HTMLVideoElement;
+    media.pause();
+    media.dispatchEvent(new Event('waiting'));
+  });
+  await expect(player.getByRole('status')).toBeHidden();
   expect(await video.evaluate(element => (element as HTMLVideoElement).paused)).toBe(true);
 });
 
